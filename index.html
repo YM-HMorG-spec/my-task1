@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>やること帳</title>
+
+<!-- iOSのホーム画面追加・スタンドアロン表示用 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="やること帳">
+<meta name="theme-color" content="#2B2A28">
+<link id="apple-icon" rel="apple-touch-icon">
+<link id="manifest-link" rel="manifest">
+
+<style>
+  :root{
+    --paper: #F7F3EC;
+    --paper-line: #E4DDCF;
+    --ink: #2B2A28;
+    --ink-soft: #6B665C;
+    --accent: #B5762A;
+    --accent-soft: #E8D2B0;
+    --done: #8C9A7C;
+    --danger: #B4462F;
+  }
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body{
+    margin:0; padding:0; height:100%;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    overscroll-behavior-y: none;
+  }
+  body{
+    background-image:
+      linear-gradient(var(--paper-line) 1px, transparent 1px);
+    background-size: 100% 2.6em;
+    background-attachment: local;
+    min-height: 100vh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .wrap{
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 28px 20px 40px;
+  }
+  header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom: 4px;
+  }
+  h1{
+    font-family: Georgia, "Hiragino Mincho ProN", serif;
+    font-size: 26px;
+    letter-spacing: 0.02em;
+    margin: 0;
+  }
+  .count{
+    font-size: 13px;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .sub{
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin: 0 0 20px;
+  }
+
+  form.add{
+    background: #fff;
+    border: 1px solid var(--paper-line);
+    border-radius: 14px;
+    padding: 12px;
+    box-shadow: 0 1px 0 rgba(43,42,40,0.03);
+    margin-bottom: 22px;
+  }
+  .add input[type="text"]{
+    width:100%;
+    border:none;
+    outline:none;
+    font-size: 16px;
+    padding: 6px 4px 10px;
+    background: transparent;
+    color: var(--ink);
+    border-bottom: 1px solid var(--paper-line);
+    margin-bottom: 10px;
+  }
+  .add input[type="text"]::placeholder{ color: #B7B0A2; }
+  .add-row{
+    display:flex;
+    align-items:center;
+    gap: 8px;
+  }
+  .date-field{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    flex: 1;
+  }
+  .date-field input[type="date"]{
+    border:none;
+    background: var(--paper);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 13px;
+    color: var(--ink);
+    font-family: inherit;
+  }
+  .add-row button{
+    border:none;
+    background: var(--ink);
+    color: var(--paper);
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    font-size: 20px;
+    line-height: 1;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .add-row button:active{ transform: scale(0.94); }
+
+  .filters{
+    display:flex;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .filters button{
+    border: 1px solid var(--paper-line);
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 999px;
+  }
+  .filters button.active{
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+
+  ul.tasks{ list-style:none; margin:0; padding:0; }
+  li.task{
+    display:flex;
+    align-items:flex-start;
+    gap: 12px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--paper-line);
+  }
+  .check{
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--ink-soft);
+    flex-shrink:0;
+    margin-top: 2px;
+    position: relative;
+    background: transparent;
+  }
+  .check.done{
+    border-color: var(--done);
+    background: var(--done);
+  }
+  .check.done::after{
+    content:"";
+    position:absolute;
+    left: 6px; top: 2px;
+    width: 5px; height: 9px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(40deg);
+  }
+  .task-body{ flex:1; min-width:0; }
+  .task-text{
+    font-size: 15px;
+    word-break: break-word;
+  }
+  .task-text.done{
+    text-decoration: line-through;
+    color: #B7B0A2;
+  }
+  .task-due{
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 3px;
+  }
+  .task-due.overdue{ color: var(--danger); font-weight: 600; }
+  .del{
+    border:none; background: transparent;
+    color: #C7C0B2;
+    font-size: 18px;
+    padding: 2px 4px;
+    flex-shrink:0;
+  }
+  .empty{
+    text-align:center;
+    color: var(--ink-soft);
+    font-size: 13px;
+    padding: 40px 0;
+  }
+
+  .installtip{
+    margin-top: 26px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--ink-soft);
+    border-top: 1px dashed var(--paper-line);
+    padding-top: 14px;
+  }
+  .installtip b{ color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>やること帳</h1>
+    <span class="count" id="count"></span>
+  </header>
+  <p class="sub" id="sub"></p>
+
+  <form class="add" id="addForm">
+    <input type="text" id="taskInput" placeholder="なにをする?" autocomplete="off">
+    <div class="add-row">
+      <label class="date-field">
+        📅 <input type="date" id="dueInput">
+      </label>
+      <button type="submit" aria-label="追加">＋</button>
+    </div>
+  </form>
+
+  <div class="filters" id="filters">
+    <button data-filter="all" class="active">すべて</button>
+    <button data-filter="active">未完了</button>
+    <button data-filter="done">完了</button>
+  </div>
+
+  <ul class="tasks" id="taskList"></ul>
+  <p class="empty" id="emptyMsg" hidden>表示するタスクがありません</p>
+
+  <div class="installtip">
+    <b>ホーム画面に追加する方法</b><br>
+    ・iPhone(Safari): 共有ボタン →「ホーム画面に追加」<br>
+    ・Android(Chrome): メニュー(⋮) →「ホーム画面に追加」/「アプリをインストール」
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- データ管理 (localStorage) ---------- */
+  const STORAGE_KEY = "yarukoto-tasks-v1";
+  let tasks = [];
+  try {
+    tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  } catch(e) { tasks = []; }
+
+  function save(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  }
+
+  let filter = "all";
+
+  /* ---------- 描画 ---------- */
+  const listEl = document.getElementById("taskList");
+  const emptyEl = document.getElementById("emptyMsg");
+  const countEl = document.getElementById("count");
+  const subEl = document.getElementById("sub");
+
+  function fmtDate(d){
+    if(!d) return null;
+    const dt = new Date(d + "T00:00:00");
+    return (dt.getMonth()+1) + "/" + dt.getDate();
+  }
+  function isOverdue(d, done){
+    if(!d || done) return false;
+    const today = new Date(); today.setHours(0,0,0,0);
+    return new Date(d + "T00:00:00") < today;
+  }
+
+  function render(){
+    const remaining = tasks.filter(t => !t.done).length;
+    countEl.textContent = tasks.length ? `残り ${remaining} / 全 ${tasks.length}` : "";
+    subEl.textContent = tasks.length ? "" : "タスクを追加してみましょう";
+
+    const filtered = tasks
+      .filter(t => filter === "all" ? true : filter === "active" ? !t.done : t.done)
+      .slice()
+      .sort((a,b) => {
+        if(!a.due && !b.due) return 0;
+        if(!a.due) return 1;
+        if(!b.due) return -1;
+        return a.due.localeCompare(b.due);
+      });
+
+    listEl.innerHTML = "";
+    emptyEl.hidden = filtered.length !== 0;
+
+    filtered.forEach(t => {
+      const li = document.createElement("li");
+      li.className = "task";
+
+      const check = document.createElement("button");
+      check.className = "check" + (t.done ? " done" : "");
+      check.setAttribute("aria-label", "完了にする");
+      check.onclick = () => { t.done = !t.done; save(); render(); };
+
+      const body = document.createElement("div");
+      body.className = "task-body";
+
+      const text = document.createElement("div");
+      text.className = "task-text" + (t.done ? " done" : "");
+      text.textContent = t.text;
+      body.appendChild(text);
+
+      if(t.due){
+        const due = document.createElement("div");
+        const overdue = isOverdue(t.due, t.done);
+        due.className = "task-due" + (overdue ? " overdue" : "");
+        due.textContent = "期限: " + fmtDate(t.due) + (overdue ? "（期限切れ）" : "");
+        body.appendChild(due);
+      }
+
+      const del = document.createElement("button");
+      del.className = "del";
+      del.setAttribute("aria-label", "削除");
+      del.textContent = "✕";
+      del.onclick = () => { tasks = tasks.filter(x => x.id !== t.id); save(); render(); };
+
+      li.appendChild(check);
+      li.appendChild(body);
+      li.appendChild(del);
+      listEl.appendChild(li);
+    });
+  }
+
+  /* ---------- 追加フォーム ---------- */
+  const form = document.getElementById("addForm");
+  const input = document.getElementById("taskInput");
+  const dueInput = document.getElementById("dueInput");
+
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    const text = input.value.trim();
+    if(!text) return;
+    tasks.unshift({ id: Date.now(), text, done:false, due: dueInput.value || null });
+    input.value = "";
+    dueInput.value = "";
+    save();
+    render();
+  });
+
+  /* ---------- フィルタ ---------- */
+  document.getElementById("filters").addEventListener("click", function(e){
+    const btn = e.target.closest("button[data-filter]");
+    if(!btn) return;
+    filter = btn.dataset.filter;
+    [...document.querySelectorAll("#filters button")].forEach(b => b.classList.toggle("active", b === btn));
+    render();
+  });
+
+  render();
+
+  /* ---------- アイコン生成 (Canvasでその場にPNGを作成) ---------- */
+  function makeIcon(size){
+    const c = document.createElement("canvas");
+    c.width = size; c.height = size;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#2B2A28";
+    ctx.fillRect(0,0,size,size);
+    ctx.strokeStyle = "#F7F3EC";
+    ctx.lineWidth = size * 0.07;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(size*0.27, size*0.53);
+    ctx.lineTo(size*0.43, size*0.70);
+    ctx.lineTo(size*0.75, size*0.32);
+    ctx.stroke();
+    return c.toDataURL("image/png");
+  }
+  const icon192 = makeIcon(192);
+  const icon512 = makeIcon(512);
+  document.getElementById("apple-icon").setAttribute("href", icon192);
+
+  /* ---------- Web App Manifest をインラインで生成 ---------- */
+  const manifest = {
+    name: "やること帳",
+    short_name: "やること帳",
+    start_url: "./",
+    scope: "./",
+    display: "standalone",
+    background_color: "#F7F3EC",
+    theme_color: "#2B2A28",
+    icons: [
+      { src: icon192, sizes: "192x192", type: "image/png" },
+      { src: icon512, sizes: "512x512", type: "image/png" }
+    ]
+  };
+  const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+  document.getElementById("manifest-link").setAttribute("href", URL.createObjectURL(manifestBlob));
+
+  /* ---------- Service Worker をインラインで生成・登録 (オフライン対応) ---------- */
+  if ("serviceWorker" in navigator) {
+    const swSource = `
+      const CACHE = "yarukoto-cache-v1";
+      self.addEventListener("install", e => { self.skipWaiting(); });
+      self.addEventListener("activate", e => { self.clients.claim(); });
+      self.addEventListener("fetch", e => {
+        if (e.request.method !== "GET") return;
+        e.respondWith(
+          caches.open(CACHE).then(async cache => {
+            const cached = await cache.match(e.request);
+            const network = fetch(e.request).then(res => {
+              cache.put(e.request, res.clone());
+              return res;
+            }).catch(() => cached);
+            return cached || network;
+          })
+        );
+      });
+    `;
+    const swBlob = new Blob([swSource], { type: "application/javascript" });
+    const swUrl = URL.createObjectURL(swBlob);
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register(swUrl).catch(() => {
+        /* オフライン対応が使えない環境でも、アプリ自体は通常通り動作します */
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>
